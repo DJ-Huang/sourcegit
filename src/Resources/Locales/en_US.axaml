@@ -519,6 +519,8 @@
   <x:String x:Key="Text.ExternalCLI.ChatSkillsHelp" xml:space="preserve">Configure a command that lists skills as a JSON array, and the arguments to add after a skill is selected. Enter one argument per line and use {skill} for its ID.</x:String>
   <x:String x:Key="Text.ExternalCLI.ChatSkillListArguments" xml:space="preserve">Skill list arguments</x:String>
   <x:String x:Key="Text.ExternalCLI.ChatSkillArguments" xml:space="preserve">Use skill arguments</x:String>
+  <x:String x:Key="Text.ExternalCLI.CommitPrompt" xml:space="preserve">Commit instructions</x:String>
+  <x:String x:Key="Text.ExternalCLI.CommitResult" xml:space="preserve">Result</x:String>
   <x:String x:Key="Text.ExternalCLI.Commit" xml:space="preserve">Commit message generation</x:String>
   <x:String x:Key="Text.ExternalCLI.Configure" xml:space="preserve">External CLI profiles</x:String>
   <x:String x:Key="Text.ExternalCLI.DiffError" xml:space="preserve">Could not read the diff. {0}</x:String>

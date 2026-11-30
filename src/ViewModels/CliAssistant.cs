@@ -17,6 +17,12 @@ namespace SourceGit.ViewModels
             private set => SetProperty(ref _isGenerating, value);
         }
 
+        public string Prompt
+        {
+            get => _prompt;
+            set => SetProperty(ref _prompt, value);
+        }
+
         public string Text
         {
             get => _text;
@@ -67,7 +73,7 @@ namespace SourceGit.ViewModels
         public string BranchConfirmation => App.Text(IsBranchCreated ? "BranchWorkflow.ConfirmContinue" : "BranchWorkflow.Confirm",
             BranchName.Trim(), _branchPreview.GetValueOrDefault().FileCount, Response);
 
-        public CliAssistant(Repository repo, AI.ExternalCliProfile profile, List<Models.Change> changes, bool allStaged)
+        public CliAssistant(Repository repo, AI.ExternalCliProfile profile, List<Models.Change> changes, bool allStaged, string prompt = null)
         {
             _repo = repo;
             _profile = profile;
@@ -75,7 +81,7 @@ namespace SourceGit.ViewModels
                 .Select(static change => new Models.DiffOption(change, false)).ToArray();
             _amendParent = changes.FirstOrDefault()?.DataForAmend?.ParentSHA;
             _allStaged = allStaged;
-            _text = App.Text("ExternalCLI.Ready");
+            _prompt = prompt ?? App.Text("ExternalCLI.Ready");
         }
 
         public async Task GenAsync()
@@ -83,6 +89,7 @@ namespace SourceGit.ViewModels
             if (IsGenerating || IsCommitting)
                 return;
 
+            var instructions = string.IsNullOrWhiteSpace(Prompt) ? App.Text("ExternalCLI.Ready") : Prompt.Trim();
             using var cancel = new CancellationTokenSource();
             _cancel = cancel;
             IsGenerating = true;
@@ -104,6 +111,9 @@ namespace SourceGit.ViewModels
 
                     Commit message rules:
                     {Preferences.Instance.CommitMessageRule}
+
+                    Instructions for this commit:
+                    {instructions}
 
                     Staged diff{(truncated ? " (truncated)" : "")}:
                     {patch}
@@ -242,7 +252,8 @@ namespace SourceGit.ViewModels
         private readonly string _amendParent;
         private CancellationTokenSource _cancel;
         private bool _isGenerating;
-        private string _text;
+        private string _prompt;
+        private string _text = string.Empty;
         private string _response = string.Empty;
         private Models.StagedCommitSnapshot? _branchPreview;
         private string _branchName = string.Empty;

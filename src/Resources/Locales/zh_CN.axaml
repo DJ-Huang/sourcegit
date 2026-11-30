@@ -523,6 +523,8 @@
   <x:String x:Key="Text.ExternalCLI.ChatSkillsHelp" xml:space="preserve">配置返回 JSON 数组的技能列表命令，以及选中技能后追加的参数。每行一个参数，用 {skill} 传入技能 ID。</x:String>
   <x:String x:Key="Text.ExternalCLI.ChatSkillListArguments" xml:space="preserve">技能列表参数</x:String>
   <x:String x:Key="Text.ExternalCLI.ChatSkillArguments" xml:space="preserve">使用技能的参数</x:String>
+  <x:String x:Key="Text.ExternalCLI.CommitPrompt" xml:space="preserve">生成要求</x:String>
+  <x:String x:Key="Text.ExternalCLI.CommitResult" xml:space="preserve">生成结果</x:String>
   <x:String x:Key="Text.ExternalCLI.Commit" xml:space="preserve">生成提交信息</x:String>
   <x:String x:Key="Text.ExternalCLI.Configure" xml:space="preserve">外部 CLI 配置</x:String>
   <x:String x:Key="Text.ExternalCLI.DiffError" xml:space="preserve">无法读取变更。{0}</x:String>
