@@ -4,6 +4,8 @@
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                     xmlns:v="using:SourceGit.Views"
                     xmlns:vm="using:SourceGit.ViewModels"
+                    xmlns:m="using:SourceGit.Models"
+                    xmlns:c="using:SourceGit.Converters"
                     xmlns:ai="using:SourceGit.AI"
                     mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="400"
                     x:Class="SourceGit.Views.AIAssistant"
@@ -43,7 +45,7 @@
           <Setter Property="IsVisible" Value="False"/>
         </Style>
       </TabControl.Styles>
-      <TabItem Header="API" IsEnabled="{Binding !Cli.IsCommitting, FallbackValue=True}">
+      <TabItem Header="API" IsEnabled="{Binding !Cli.IsCommitting, FallbackValue=True}" IsVisible="{Binding !IsRepair}">
         <Grid RowDefinitions="Auto,*">
           <ComboBox Grid.Row="0" Margin="8" HorizontalAlignment="Stretch"
                     IsVisible="{Binding HasApiChoice}"
@@ -116,34 +118,71 @@
       </TabItem>
       <TabItem Header="CLI">
         <Grid RowDefinitions="Auto,*">
-          <ComboBox Margin="8" HorizontalAlignment="Stretch"
-                    IsEnabled="{Binding !Cli.IsCommitting, FallbackValue=True}"
-                    ItemsSource="{Binding CliServices}"
-                    SelectedItem="{Binding SelectedCliService, Mode=TwoWay}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="ai:ExternalCliProfile">
-                <TextBlock Text="{Binding Name}"/>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
+          <StackPanel Margin="8" Spacing="5">
+            <ComboBox HorizontalAlignment="Stretch" IsEnabled="{Binding !Cli.IsCommitting, FallbackValue=True}"
+                      ItemsSource="{Binding CliServices}" SelectedItem="{Binding SelectedCliService, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="ai:ExternalCliProfile">
+                  <TextBlock Text="{Binding Name}"/>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <StackPanel IsVisible="{Binding IsRepair}" Spacing="5">
+              <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding RepairCommits}"
+                        SelectedItem="{Binding SelectedRepairCommit, Mode=TwoWay}"
+                        PlaceholderText="{DynamicResource Text.CommitRules.SelectCommit}"
+                        AutomationProperties.Name="{DynamicResource Text.CommitRules.SelectCommit}"
+                        IsEnabled="{Binding !Cli.IsGenerating, FallbackValue=True}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:Commit">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="7">
+                      <TextBlock Text="{Binding SHA, Converter={x:Static c:StringConverters.ToShortSHA}}" FontFamily="{DynamicResource Fonts.Monospace}"/>
+                      <TextBlock Grid.Column="1" Text="{Binding Subject}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Subject}"/>
+                    </Grid>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <Expander Header="{DynamicResource Text.CommitRules.Rejection}" HorizontalContentAlignment="Stretch">
+                <ScrollViewer MaxHeight="72">
+                  <SelectableTextBlock Text="{Binding RejectionDetails}" TextWrapping="Wrap"/>
+                </ScrollViewer>
+              </Expander>
+            </StackPanel>
+          </StackPanel>
 
           <ContentControl Grid.Row="1" Content="{Binding Cli}" IsVisible="{Binding HasCliSelection}">
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:CliAssistant">
                 <Grid RowDefinitions="*,Auto,Auto">
-                  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4" Margin="8,0,8,8">
-                    <TextBlock Text="{DynamicResource Text.ExternalCLI.CommitPrompt}"/>
-                    <TextBox Grid.Row="1" Text="{Binding Prompt, Mode=TwoWay}" AcceptsReturn="True"
+                  <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="4" Margin="8,0,8,8">
+                    <StackPanel IsVisible="{Binding HasRules}" Spacing="4">
+                      <Expander Header="{DynamicResource Text.CommitRules.Title}" HorizontalContentAlignment="Stretch">
+                        <SelectableTextBlock Text="{Binding RuleDetails}" TextWrapping="Wrap"/>
+                      </Expander>
+                      <Grid IsVisible="{Binding NeedsVehicle}" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <TextBlock Text="{DynamicResource Text.CommitRules.Vehicle}" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding Vehicle, Mode=TwoWay}" IsReadOnly="{Binding IsGenerating}"
+                                 AutomationProperties.Name="{DynamicResource Text.CommitRules.Vehicle}"/>
+                      </Grid>
+                      <TextBlock Text="{Binding RuleHint}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                                 IsVisible="{Binding RuleHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="1" Text="{DynamicResource Text.ExternalCLI.CommitPrompt}"/>
+                    <TextBox Grid.Row="2" Text="{Binding Prompt, Mode=TwoWay}" AcceptsReturn="True"
                              IsReadOnly="{Binding IsGenerating}" IsEnabled="{Binding !IsCommitting}"
                              TextWrapping="Wrap" VerticalContentAlignment="Top"
                              AutomationProperties.Name="{DynamicResource Text.ExternalCLI.CommitPrompt}"/>
-                    <Grid Grid.Row="2" RowDefinitions="Auto,Auto" RowSpacing="4"
-                          IsVisible="{Binding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                      <TextBlock Text="{DynamicResource Text.ExternalCLI.CommitResult}"/>
-                      <TextBox Grid.Row="1" Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
-                               MaxHeight="112" TextWrapping="Wrap" VerticalContentAlignment="Top"
-                               AutomationProperties.Name="{DynamicResource Text.ExternalCLI.CommitResult}"/>
-                    </Grid>
+                    <StackPanel Grid.Row="3" Spacing="4">
+                      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" MaxHeight="64" ToolTip.Tip="{Binding Text}"
+                                 IsVisible="{Binding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                      <StackPanel IsVisible="{Binding HasResult}" Spacing="4">
+                        <TextBlock Text="{DynamicResource Text.ExternalCLI.CommitResult}"/>
+                        <TextBox Text="{Binding Response, Mode=TwoWay}" IsReadOnly="{Binding IsCommitting}"
+                                 AutomationProperties.Name="{DynamicResource Text.ExternalCLI.CommitResult}"/>
+                        <TextBlock Text="{Binding ValidationMessage}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.FG2}"
+                                   IsVisible="{Binding ValidationMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                      </StackPanel>
+                    </StackPanel>
                   </Grid>
                   <Grid Grid.Row="1" Margin="8,0,8,8" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding ShowBranchWorkflow}">
                     <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{DynamicResource Text.BranchWorkflow.Name}"/>
@@ -157,10 +196,9 @@
                     <Button Classes="flat" Content="{DynamicResource Text.DiffAnalysis.Stop}"
                             IsVisible="{Binding IsGenerating}" Click="OnStopCliClicked"/>
                     <Button Classes="flat" Content="{Binding GenerateLabel}"
-                            IsEnabled="{Binding !IsGenerating}" Click="OnGenerateClicked"/>
-                    <Button Classes="flat primary" Content="{DynamicResource Text.AIAssistant.Use}"
-                            IsEnabled="{Binding Response, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                            Click="OnUseClicked"/>
+                            IsEnabled="{Binding CanGenerate}" Click="OnGenerateClicked"/>
+                    <Button Classes="flat primary" Content="{Binding UseLabel}"
+                            IsEnabled="{Binding CanUse}" Click="OnUseClicked"/>
                   </StackPanel>
                 </Grid>
               </DataTemplate>

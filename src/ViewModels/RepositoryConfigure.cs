@@ -155,6 +155,8 @@ namespace SourceGit.ViewModels
             set => _repo.Settings.BranchNameTemplate = value;
         }
 
+        public Models.RepositorySettings CommitRules => _repo.Settings;
+
         public AvaloniaList<Models.CustomAction> CustomActions
         {
             get => _repo.Settings.CustomActions;

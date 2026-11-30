@@ -525,6 +525,24 @@
   <x:String x:Key="Text.ExternalCLI.ChatSkillArguments" xml:space="preserve">使用技能的参数</x:String>
   <x:String x:Key="Text.ExternalCLI.CommitPrompt" xml:space="preserve">生成要求</x:String>
   <x:String x:Key="Text.ExternalCLI.CommitResult" xml:space="preserve">生成结果</x:String>
+  <x:String x:Key="Text.CommitRules.Title" xml:space="preserve">仓库提交规则</x:String>
+  <x:String x:Key="Text.CommitRules.Template" xml:space="preserve">提交主题格式</x:String>
+  <x:String x:Key="Text.CommitRules.TemplateHelp" xml:space="preserve">留空时沿用常规生成。例如 {type}({scope}):[{vehicle}]{subject}。</x:String>
+  <x:String x:Key="Text.CommitRules.Types" xml:space="preserve">允许的提交类型（逗号分隔）</x:String>
+  <x:String x:Key="Text.CommitRules.DefaultVehicle" xml:space="preserve">默认车型</x:String>
+  <x:String x:Key="Text.CommitRules.Vehicle" xml:space="preserve">车型</x:String>
+  <x:String x:Key="Text.CommitRules.VehicleRequired" xml:space="preserve">请填写该仓库要求的车型。</x:String>
+  <x:String x:Key="Text.CommitRules.InvalidTemplate" xml:space="preserve">请检查仓库设置中的主题格式。{subject} 必须出现一次，可选 {type}、{scope} 和 {vehicle}。</x:String>
+  <x:String x:Key="Text.CommitRules.FormatMismatch" xml:space="preserve">提交主题必须符合 {0}，并在需要时使用已填写的车型。</x:String>
+  <x:String x:Key="Text.CommitRules.OneLineRequired" xml:space="preserve">请输入一行非空的提交主题。</x:String>
+  <x:String x:Key="Text.CommitRules.TypeMismatch" xml:space="preserve">提交类型必须属于 {0}。</x:String>
+  <x:String x:Key="Text.CommitRules.TypeList" xml:space="preserve">允许的类型：{0}</x:String>
+  <x:String x:Key="Text.CommitRules.RegenerateFromRejection" xml:space="preserve">按规则重新生成</x:String>
+  <x:String x:Key="Text.CommitRules.Rejection" xml:space="preserve">推送拒绝原因</x:String>
+  <x:String x:Key="Text.CommitRules.CopySubject" xml:space="preserve">复制提交主题</x:String>
+  <x:String x:Key="Text.CommitRules.SelectCommit" xml:space="preserve">选择本次推送中的提交</x:String>
+  <x:String x:Key="Text.CommitRules.PushedCommitsUnavailable" xml:space="preserve">无法确定本次推送涉及的提交。请先获取远端分支，再检查待推送的提交。</x:String>
+  <x:String x:Key="Text.CommitRules.RepairFailed" xml:space="preserve">无法打开提交助手。{0}</x:String>
   <x:String x:Key="Text.ExternalCLI.Commit" xml:space="preserve">生成提交信息</x:String>
   <x:String x:Key="Text.ExternalCLI.Configure" xml:space="preserve">外部 CLI 配置</x:String>
   <x:String x:Key="Text.ExternalCLI.DiffError" xml:space="preserve">无法读取变更。{0}</x:String>

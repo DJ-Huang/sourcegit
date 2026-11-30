@@ -56,6 +56,12 @@ The same app settings work with another vendor or a local backend by configuring
 
 Open the AI helper from the commit toolbar and select **CLI**. Edit **Commit instructions** to guide generation for the current commit. Generate a one-line subject from all staged changes, review the result, and apply it to the commit editor. Editing the instructions and selecting **Re-generate** uses the revised instructions. From the staged file list, select the files to include and use its AI menu to generate from that selection. When amending, SourceGit uses the original commit's parent as the baseline.
 
+### Repository commit rules
+
+In **Repository configuration → AI → Repository commit rules**, set the subject format for this repository. The format supports `{subject}` and optional `{type}`, `{scope}`, and `{vehicle}` tokens. For example, configure `{type}({scope}):[{vehicle}]{subject}`, enter the allowed types, and set the default vehicle if it applies across the repository. Set the vehicle in the assistant for an individual commit when needed.
+
+The CLI provides the subject fields, and SourceGit applies the format and checks the editable result before you use it. Push errors with an explicit commit message requirement offer **Regenerate using push rules**. Select an outgoing commit if several were pushed, then copy the suggested subject to use when editing that commit.
+
 ## Ask about changes
 
 - Use **AI Chat** at the right end of the repository toolbar. SourceGit opens a side panel, or shows the same chat in a separate window when the repository view is too narrow.

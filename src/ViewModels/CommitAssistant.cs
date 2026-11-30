@@ -14,6 +14,23 @@ namespace SourceGit.ViewModels
         public bool HasCliServices => CliServices.Length > 0;
         public bool HasApiChoice => HasApiServices && (HasCliServices || ApiServices.Count > 1);
         public bool HasApiSelection => _selectedApiService != null;
+        public bool IsRepair => RepairCommits.Count > 0;
+        public List<Models.Commit> RepairCommits { get; }
+        public string RejectionDetails { get; }
+        public bool NeedsRepairSelection => IsRepair && SelectedRepairCommit == null;
+
+        public Models.Commit SelectedRepairCommit
+        {
+            get => _repairCommit;
+            set
+            {
+                if (SetProperty(ref _repairCommit, value))
+                {
+                    RefreshCli();
+                    OnPropertyChanged(nameof(NeedsRepairSelection));
+                }
+            }
+        }
 
         public AIAssistant Api
         {
@@ -60,23 +77,39 @@ namespace SourceGit.ViewModels
                 if (!SetProperty(ref _selectedCliService, value))
                     return;
 
-                Cli?.Cancel();
-                Cli = value == null ? null : new CliAssistant(_repo, value, _changes, _allStaged, Cli?.Prompt);
-                OnPropertyChanged(nameof(HasCliSelection));
+                RefreshCli();
             }
         }
 
-        public bool HasCliSelection => _selectedCliService != null;
+        public bool HasCliSelection => Cli != null;
+
+        private void RefreshCli()
+        {
+            Cli?.Cancel();
+            Cli = _selectedCliService == null || NeedsRepairSelection ? null :
+                new CliAssistant(_repo, _selectedCliService, _changes, _allStaged, Cli?.Prompt, Cli?.Vehicle, _repairCommit, RejectionDetails);
+            OnPropertyChanged(nameof(HasCliSelection));
+        }
 
         internal static AI.ExternalCliProfile[] AvailableCliProfiles() =>
             AI.ExternalCliProfile.Available().Where(static profile => profile.CanGenerateCommit).ToArray();
 
         public CommitAssistant(Repository repo, List<Models.Change> changes, AI.Service selected = null, bool allStaged = false)
+            : this(repo, changes, selected, allStaged, [], null) { }
+
+        internal CommitAssistant(Repository repo, List<Models.Commit> repairCommits, string rejection)
+            : this(repo, [], null, false, repairCommits, rejection) { }
+
+        private CommitAssistant(Repository repo, List<Models.Change> changes, AI.Service selected, bool allStaged,
+            List<Models.Commit> repairCommits, string rejection)
         {
+            RepairCommits = repairCommits;
+            RejectionDetails = rejection;
+            _repairCommit = repairCommits.Count == 1 ? repairCommits[0] : null;
             _repo = repo;
             _changes = [.. changes];
             _allStaged = allStaged;
-            ApiServices = repo.GetPreferredOpenAIServices();
+            ApiServices = IsRepair ? [] : repo.GetPreferredOpenAIServices();
             CliServices = AvailableCliProfiles();
             _selectedApiService = selected ?? (ApiServices.Count == 1 ? ApiServices[0] : null);
             SelectedCliService = Array.Find(CliServices, profile => profile.Id == repo.Settings.PreferredExternalCli) ?? CliServices.FirstOrDefault();
@@ -86,7 +119,10 @@ namespace SourceGit.ViewModels
         public void Open()
         {
             _opened = true;
-            StartApiIfNeeded();
+            if (IsRepair && Cli is { CanGenerate: true })
+                _ = Cli.GenAsync();
+            else
+                StartApiIfNeeded();
         }
 
         public void Close()
@@ -112,6 +148,7 @@ namespace SourceGit.ViewModels
         private int _selectedTab;
         private AI.Service _selectedApiService;
         private AI.ExternalCliProfile _selectedCliService;
+        private Models.Commit _repairCommit;
         private AIAssistant _api;
         private CliAssistant _cli;
     }

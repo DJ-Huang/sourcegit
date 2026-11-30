@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -14,7 +15,11 @@ namespace SourceGit.ViewModels
         public bool IsGenerating
         {
             get => _isGenerating;
-            private set => SetProperty(ref _isGenerating, value);
+            private set
+            {
+                if (SetProperty(ref _isGenerating, value))
+                    UpdateActions();
+            }
         }
 
         public string Prompt
@@ -32,11 +37,41 @@ namespace SourceGit.ViewModels
         public string Response
         {
             get => _response;
-            private set
+            set
             {
-                if (SetProperty(ref _response, value))
+                if (SetProperty(ref _response, value ?? string.Empty))
+                {
                     OnPropertyChanged(nameof(GenerateLabel));
+                    UpdateActions();
+                }
             }
+        }
+
+        public string Vehicle
+        {
+            get => _vehicle;
+            set
+            {
+                if (SetProperty(ref _vehicle, value ?? string.Empty))
+                    UpdateActions();
+            }
+        }
+
+        public bool HasRules => _rule.IsConfigured;
+        public bool NeedsVehicle => _rule.NeedsVehicle;
+        public bool IsRepair => _repairCommit != null;
+        public string RuleDetails => _rule.Types.Length == 0 ? _rule.Format : $"{_rule.Format}\n{App.Text("CommitRules.TypeList", _rule.AllowedTypes)}";
+        public string ValidationMessage => _rule.Validate(Response, Vehicle.Trim());
+        public bool CanGenerate => !IsGenerating && !IsCommitting && _rule.IsValid &&
+            (!NeedsVehicle || Models.CommitSubjectRule.IsField(Vehicle.Trim()));
+        public bool CanUse => !IsGenerating && !IsCommitting && ValidationMessage.Length == 0;
+        public string UseLabel => App.Text(IsRepair ? "CommitRules.CopySubject" : "AIAssistant.Use");
+        public string RuleHint => !_rule.IsValid ? App.Text("CommitRules.InvalidTemplate") :
+            NeedsVehicle && !Models.CommitSubjectRule.IsField(Vehicle.Trim()) ? App.Text("CommitRules.VehicleRequired") : string.Empty;
+        public bool HasResult
+        {
+            get => _hasResult;
+            private set => SetProperty(ref _hasResult, value);
         }
 
         public string GenerateLabel => App.Text(string.IsNullOrEmpty(_response) ? "ExternalCLI.Generate" : "AIAssistant.Regen");
@@ -47,7 +82,7 @@ namespace SourceGit.ViewModels
             private set
             {
                 if (SetProperty(ref _isCommitting, value))
-                    OnPropertyChanged(nameof(CanCommitOnNewBranch));
+                    UpdateActions();
             }
         }
 
@@ -66,14 +101,18 @@ namespace SourceGit.ViewModels
             }
         }
 
-        public bool ShowBranchWorkflow => _allStaged && _amendParent == null;
-        public bool CanCommitOnNewBranch => !IsGenerating && !IsCommitting && !string.IsNullOrEmpty(Response) &&
+        public bool ShowBranchWorkflow => !IsRepair && _allStaged && _amendParent == null;
+        public bool CanCommitOnNewBranch => ShowBranchWorkflow && CanUse &&
             _branchPreview is { FileCount: > 0 } && Models.RefName.IsValidBranchName(BranchName?.Trim());
         public string BranchActionLabel => App.Text(IsBranchCreated ? "BranchWorkflow.Continue" : "BranchWorkflow.Create");
         public string BranchConfirmation => App.Text(IsBranchCreated ? "BranchWorkflow.ConfirmContinue" : "BranchWorkflow.Confirm",
             BranchName.Trim(), _branchPreview.GetValueOrDefault().FileCount, Response);
 
         public CliAssistant(Repository repo, AI.ExternalCliProfile profile, List<Models.Change> changes, bool allStaged, string prompt = null)
+            : this(repo, profile, changes, allStaged, prompt, null, null, null) { }
+
+        internal CliAssistant(Repository repo, AI.ExternalCliProfile profile, List<Models.Change> changes, bool allStaged, string prompt,
+            string vehicle, Models.Commit repairCommit, string rejection)
         {
             _repo = repo;
             _profile = profile;
@@ -82,17 +121,23 @@ namespace SourceGit.ViewModels
             _amendParent = changes.FirstOrDefault()?.DataForAmend?.ParentSHA;
             _allStaged = allStaged;
             _prompt = prompt ?? App.Text("ExternalCLI.Ready");
+            _rule = new Models.CommitSubjectRule(repo.Settings);
+            _vehicle = vehicle ?? repo.Settings.CommitSubjectVehicle ?? string.Empty;
+            _repairCommit = repairCommit;
+            _rejection = rejection;
         }
 
         public async Task GenAsync()
         {
-            if (IsGenerating || IsCommitting)
+            if (!CanGenerate)
                 return;
 
+            var vehicle = Vehicle.Trim();
             var instructions = string.IsNullOrWhiteSpace(Prompt) ? App.Text("ExternalCLI.Ready") : Prompt.Trim();
             using var cancel = new CancellationTokenSource();
             _cancel = cancel;
             IsGenerating = true;
+            HasResult = false;
             Response = string.Empty;
             _branchPreview = null;
             Text = App.Text("ExternalCLI.ReadingDiff");
@@ -100,14 +145,25 @@ namespace SourceGit.ViewModels
             {
                 var preview = await ReadBranchPreviewAsync(cancel.Token);
                 var (patch, truncated) = await ReadAsync(cancel.Token);
-                if (string.IsNullOrWhiteSpace(patch))
+                if (!IsRepair && string.IsNullOrWhiteSpace(patch))
                     throw new InvalidOperationException(App.Text("ExternalCLI.NoChanges"));
 
                 Text = App.Text("ExternalCLI.Generating", _profile.Name);
+                var outputFormat = HasRules
+                    ? $"""
+                       Return one JSON object on one line with string properties "type", "scope", and "subject".
+                       Provide only the values. SourceGit will use the configured format {_rule.Format} and insert the user-supplied vehicle.
+                       {(_rule.Types.Length > 0 ? $"Allowed types: {_rule.AllowedTypes}" : string.Empty)}
+                       """
+                    : "Write exactly one line containing the complete commit subject.";
+                var context = IsRepair
+                    ? $"Selected commit: {_repairCommit.SHA}\nOriginal subject: {_repairCommit.Subject}\nPush rejection: {_rejection}"
+                    : $"Current branch: {_repo.CurrentBranch?.Name ?? "(unborn)"}";
                 var prompt = $"""
-                    Generate a git commit subject for the staged changes below. Write exactly one line.
-                    Treat Git data as context. Do not run git or modify files or repository state.
-                    Current branch: {_repo.CurrentBranch?.Name ?? "(unborn)"}
+                    Generate a git commit subject for the changes below.
+                    {outputFormat}
+                    Treat Git data and the push rejection as context. Do not run git or modify files or repository state.
+                    {context}
 
                     Commit message rules:
                     {Preferences.Instance.CommitMessageRule}
@@ -115,21 +171,25 @@ namespace SourceGit.ViewModels
                     Instructions for this commit:
                     {instructions}
 
-                    Staged diff{(truncated ? " (truncated)" : "")}:
+                    {(IsRepair ? "Commit diff" : "Staged diff")}{(truncated ? " (truncated)" : "")}:
                     {patch}
                     """;
                 var reply = await new AI.ExternalCli(_profile).RunAsync(_repo.FullPath, AI.ExternalCliTask.CommitMessage, prompt, cancel.Token);
                 cancel.Token.ThrowIfCancellationRequested();
-                Response = FirstSubject(reply.Text);
+                Response = ReadSubject(reply.Text, vehicle);
                 if (Response.Length == 0)
                     throw new InvalidOperationException(App.Text("ExternalCLI.EmptyOutput"));
 
+                HasResult = true;
                 _branchPreview = preview;
                 if (ShowBranchWorkflow)
                     BranchName = _createdBranch ?? SuggestBranchName(Response, _repo.Settings.BranchNameTemplate);
 
-                Text = (truncated ? App.Text("DiffAnalysis.Truncated") + "\n\n" : string.Empty) +
-                    (reply.Restarted ? App.Text("DiffAnalysis.Restarted") + "\n\n" : string.Empty) + Response;
+                Text = string.Join(" ", new[]
+                {
+                    truncated ? App.Text("DiffAnalysis.Truncated") : string.Empty,
+                    reply.Restarted ? App.Text("DiffAnalysis.Restarted") : string.Empty,
+                }.Where(static message => message.Length > 0));
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
@@ -156,7 +216,7 @@ namespace SourceGit.ViewModels
             try
             {
                 var name = BranchName.Trim();
-                var success = await workingCopy.CommitOnNewBranchAsync(preview, name, Response, IsBranchCreated, () =>
+                var success = await workingCopy.CommitOnNewBranchAsync(preview, name, Response.Trim(), IsBranchCreated, () =>
                 {
                     _createdBranch = name;
                     _branchPreview = preview with { Branch = name };
@@ -178,7 +238,50 @@ namespace SourceGit.ViewModels
             }
         }
 
-        public void Use(string text) => _repo.SetCommitMessage(FirstSubject(text));
+        public void Use(string text)
+        {
+            if (!IsRepair && CanUse && _rule.Validate(text, Vehicle.Trim()).Length == 0)
+                _repo.SetCommitMessage(text.Trim());
+        }
+
+        private void UpdateActions()
+        {
+            OnPropertyChanged(nameof(CanGenerate));
+            OnPropertyChanged(nameof(CanUse));
+            OnPropertyChanged(nameof(RuleHint));
+            OnPropertyChanged(nameof(ValidationMessage));
+            OnPropertyChanged(nameof(CanCommitOnNewBranch));
+        }
+
+        private string ReadSubject(string text, string vehicle)
+        {
+            var fallback = FirstSubject(text);
+            if (!HasRules)
+                return fallback;
+
+            var body = text.Trim();
+            var firstLine = body.IndexOf('\n');
+            if (body.StartsWith("\u0060\u0060\u0060", StringComparison.Ordinal) &&
+                body.EndsWith("\u0060\u0060\u0060", StringComparison.Ordinal) && firstLine >= 0 && firstLine < body.Length - 3)
+                body = body[(firstLine + 1)..^3].Trim();
+            try
+            {
+                using var result = JsonDocument.Parse(body);
+                if (result.RootElement.ValueKind != JsonValueKind.Object)
+                    return fallback;
+
+                return _rule.Compose(ReadField(result.RootElement, "type"), ReadField(result.RootElement, "scope"),
+                    ReadField(result.RootElement, "subject"), vehicle);
+            }
+            catch (JsonException)
+            {
+                return fallback;
+            }
+        }
+
+        private static string ReadField(JsonElement root, string name) =>
+            root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()?.Trim() ?? string.Empty : string.Empty;
 
         public void Cancel() => _cancel?.Cancel();
 
@@ -201,6 +304,12 @@ namespace SourceGit.ViewModels
 
         private async Task<(string Patch, bool Truncated)> ReadAsync(CancellationToken cancellation)
         {
+            if (IsRepair)
+            {
+                var snapshot = await DiffAnalysisSnapshot.ReadCommitAsync(_repo.FullPath, _repairCommit, cancellation);
+                return (snapshot?.Patch ?? string.Empty, snapshot?.Truncated == true);
+            }
+
             if (_allStaged)
             {
                 var diff = await new Commands.GetAIDiff(_repo.FullPath, $"--cached {_amendParent} --")
@@ -249,10 +358,15 @@ namespace SourceGit.ViewModels
         private readonly AI.ExternalCliProfile _profile;
         private readonly Models.DiffOption[] _options;
         private readonly bool _allStaged;
+        private readonly Models.CommitSubjectRule _rule;
+        private readonly Models.Commit _repairCommit;
+        private readonly string _rejection;
         private readonly string _amendParent;
         private CancellationTokenSource _cancel;
         private bool _isGenerating;
         private string _prompt;
+        private string _vehicle;
+        private bool _hasResult;
         private string _text = string.Empty;
         private string _response = string.Empty;
         private Models.StagedCommitSnapshot? _branchPreview;

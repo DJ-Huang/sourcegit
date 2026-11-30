@@ -521,6 +521,24 @@
   <x:String x:Key="Text.ExternalCLI.ChatSkillArguments" xml:space="preserve">Use skill arguments</x:String>
   <x:String x:Key="Text.ExternalCLI.CommitPrompt" xml:space="preserve">Commit instructions</x:String>
   <x:String x:Key="Text.ExternalCLI.CommitResult" xml:space="preserve">Result</x:String>
+  <x:String x:Key="Text.CommitRules.Title" xml:space="preserve">Repository commit rules</x:String>
+  <x:String x:Key="Text.CommitRules.Template" xml:space="preserve">Subject format</x:String>
+  <x:String x:Key="Text.CommitRules.TemplateHelp" xml:space="preserve">Leave blank to use the usual generation. Example: {type}({scope}):[{vehicle}]{subject}.</x:String>
+  <x:String x:Key="Text.CommitRules.Types" xml:space="preserve">Allowed types (comma-separated)</x:String>
+  <x:String x:Key="Text.CommitRules.DefaultVehicle" xml:space="preserve">Default vehicle</x:String>
+  <x:String x:Key="Text.CommitRules.Vehicle" xml:space="preserve">Vehicle</x:String>
+  <x:String x:Key="Text.CommitRules.VehicleRequired" xml:space="preserve">Enter the vehicle required by this repository.</x:String>
+  <x:String x:Key="Text.CommitRules.InvalidTemplate" xml:space="preserve">Check the subject format in repository settings. Use {subject} once, with optional {type}, {scope}, and {vehicle}.</x:String>
+  <x:String x:Key="Text.CommitRules.FormatMismatch" xml:space="preserve">The subject must match {0} and use the selected vehicle if required.</x:String>
+  <x:String x:Key="Text.CommitRules.OneLineRequired" xml:space="preserve">Enter a non-empty subject on one line.</x:String>
+  <x:String x:Key="Text.CommitRules.TypeMismatch" xml:space="preserve">The commit type must be one of {0}.</x:String>
+  <x:String x:Key="Text.CommitRules.TypeList" xml:space="preserve">Allowed types: {0}</x:String>
+  <x:String x:Key="Text.CommitRules.RegenerateFromRejection" xml:space="preserve">Regenerate using push rules</x:String>
+  <x:String x:Key="Text.CommitRules.Rejection" xml:space="preserve">Push rejection</x:String>
+  <x:String x:Key="Text.CommitRules.CopySubject" xml:space="preserve">Copy subject</x:String>
+  <x:String x:Key="Text.CommitRules.SelectCommit" xml:space="preserve">Select a commit from the push</x:String>
+  <x:String x:Key="Text.CommitRules.PushedCommitsUnavailable" xml:space="preserve">The commits from this push could not be determined. Fetch the remote and review the outgoing commits.</x:String>
+  <x:String x:Key="Text.CommitRules.RepairFailed" xml:space="preserve">Could not open the commit assistant. {0}</x:String>
   <x:String x:Key="Text.ExternalCLI.Commit" xml:space="preserve">Commit message generation</x:String>
   <x:String x:Key="Text.ExternalCLI.Configure" xml:space="preserve">External CLI profiles</x:String>
   <x:String x:Key="Text.ExternalCLI.DiffError" xml:space="preserve">Could not read the diff. {0}</x:String>
