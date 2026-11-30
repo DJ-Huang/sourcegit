@@ -54,7 +54,7 @@ The same app settings work with another vendor or a local backend by configuring
 
 ## Generate a commit subject
 
-Open the AI helper from the commit toolbar and select **CLI**. Generate a one-line subject from all staged changes, review it, then apply it to the commit editor. From the staged file list, select the files to include and use its AI menu to generate from that selection. When amending, SourceGit uses the original commit's parent as the baseline.
+Open the AI helper from the commit toolbar and select **CLI**. Edit **Commit instructions** to guide generation for the current commit. Generate a one-line subject from all staged changes, review the result, and apply it to the commit editor. Editing the instructions and selecting **Re-generate** uses the revised instructions. From the staged file list, select the files to include and use its AI menu to generate from that selection. When amending, SourceGit uses the original commit's parent as the baseline.
 
 ## Ask about changes
 

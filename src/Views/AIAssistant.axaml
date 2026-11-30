@@ -131,9 +131,20 @@
             <ContentControl.ContentTemplate>
               <DataTemplate x:DataType="vm:CliAssistant">
                 <Grid RowDefinitions="*,Auto,Auto">
-                  <TextBox Margin="8,0,8,8" IsReadOnly="True" AcceptsReturn="True"
-                           TextWrapping="Wrap" VerticalContentAlignment="Top"
-                           Text="{Binding Text, Mode=OneWay}"/>
+                  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="4" Margin="8,0,8,8">
+                    <TextBlock Text="{DynamicResource Text.ExternalCLI.CommitPrompt}"/>
+                    <TextBox Grid.Row="1" Text="{Binding Prompt, Mode=TwoWay}" AcceptsReturn="True"
+                             IsReadOnly="{Binding IsGenerating}" IsEnabled="{Binding !IsCommitting}"
+                             TextWrapping="Wrap" VerticalContentAlignment="Top"
+                             AutomationProperties.Name="{DynamicResource Text.ExternalCLI.CommitPrompt}"/>
+                    <Grid Grid.Row="2" RowDefinitions="Auto,Auto" RowSpacing="4"
+                          IsVisible="{Binding Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                      <TextBlock Text="{DynamicResource Text.ExternalCLI.CommitResult}"/>
+                      <TextBox Grid.Row="1" Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
+                               MaxHeight="112" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                               AutomationProperties.Name="{DynamicResource Text.ExternalCLI.CommitResult}"/>
+                    </Grid>
+                  </Grid>
                   <Grid Grid.Row="1" Margin="8,0,8,8" ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding ShowBranchWorkflow}">
                     <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="{DynamicResource Text.BranchWorkflow.Name}"/>
                     <TextBox Grid.Column="1" Text="{Binding BranchName, Mode=TwoWay}" IsReadOnly="{Binding IsBranchCreated}"/>

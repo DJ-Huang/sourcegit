@@ -61,7 +61,7 @@ namespace SourceGit.ViewModels
                     return;
 
                 Cli?.Cancel();
-                Cli = value == null ? null : new CliAssistant(_repo, value, _changes, _allStaged);
+                Cli = value == null ? null : new CliAssistant(_repo, value, _changes, _allStaged, Cli?.Prompt);
                 OnPropertyChanged(nameof(HasCliSelection));
             }
         }
