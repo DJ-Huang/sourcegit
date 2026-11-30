@@ -1,3 +1,6 @@
+using System;
+using System.Threading;
+
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -70,6 +73,35 @@ namespace SourceGit.Views
         private void OnMaskClicked(object sender, PointerPressedEventArgs e)
         {
             OnPopupCancel(sender, e);
+        }
+
+        private async void OnRegenerateCommitSubject(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button { DataContext: Models.Notification { CommitSubjectRejection: { } rejection } notice } button ||
+                DataContext is not ViewModels.LauncherPage { Data: ViewModels.Repository repo } page ||
+                TopLevel.GetTopLevel(this) is not Window owner)
+                return;
+
+            e.Handled = true;
+            button.IsEnabled = false;
+            try
+            {
+                var commits = await rejection.ReadCommitsAsync(repo.FullPath, CancellationToken.None);
+                if (DataContext != page || !page.Notifications.Contains(notice))
+                    return;
+
+                var dialog = new AIAssistant { DataContext = new ViewModels.CommitAssistant(repo, commits, rejection.Requirements) };
+                dialog.Show(owner);
+                dialog.Activate();
+            }
+            catch (Exception error)
+            {
+                repo.SendNotification(App.Text("CommitRules.RepairFailed", error.Message), true);
+            }
+            finally
+            {
+                button.IsEnabled = true;
+            }
         }
 
         private void OnDismissNotification(object sender, RoutedEventArgs e)

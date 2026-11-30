@@ -9,6 +9,9 @@ namespace SourceGit.Commands
             WorkingDirectory = repo;
             Context = repo;
             SSHKey = remote.PrivateSSHKey;
+            _source = local.Head;
+            _remote = remote;
+            _target = remoteBranch.Name;
 
             var builder = new StringBuilder(1024);
             builder.Append("push --progress --verbose ");
@@ -32,6 +35,9 @@ namespace SourceGit.Commands
             WorkingDirectory = repo;
             Context = repo;
             SSHKey = remote.PrivateSSHKey;
+            _source = revision.SHA;
+            _remote = remote;
+            _target = remoteBranch.Name;
 
             var builder = new StringBuilder(1024);
             builder.Append("push --progress --verbose ");
@@ -56,5 +62,15 @@ namespace SourceGit.Commands
 
             Args = builder.ToString();
         }
+
+        protected override void RaiseException(string error)
+        {
+            var rejection = Models.CommitSubjectRejection.FromPushError(error, _source, _remote, _target);
+            Models.Notification.Send(Context, error, true, rejection);
+        }
+
+        private readonly string _source;
+        private readonly Models.Remote _remote;
+        private readonly string _target;
     }
 }

@@ -155,6 +155,8 @@ namespace SourceGit.ViewModels
             set => _repo.Settings.BranchNameTemplate = value;
         }
 
+        public Models.RepositorySettings CommitRules => _repo.Settings;
+
         public Models.PullRequestWorkflow PublishWorkflow => _repo.Settings.PullRequestWorkflow;
         public List<string> PublishRemoteChoices { get; }
 

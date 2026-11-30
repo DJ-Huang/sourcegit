@@ -186,7 +186,7 @@
               <DataTemplate DataType="m:Notification">
                 <Border Margin="6" HorizontalAlignment="Stretch" VerticalAlignment="Top" Effect="drop-shadow(0 0 8 #80000000)">
                   <Border Padding="8" CornerRadius="6" Background="{DynamicResource Brush.Popup}" BorderThickness="1" BorderBrush="{DynamicResource Brush.PopupBorder}">
-                    <Grid RowDefinitions="26,Auto">
+                    <Grid RowDefinitions="26,Auto,Auto">
                       <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto" Margin="8,0">
                         <Path Grid.Column="0" Width="14" Height="14" Data="{StaticResource Icons.Error}" Fill="Red" IsVisible="{Binding IsError}"/>
                         <Path Grid.Column="0" Width="14" Height="14" Data="{StaticResource Icons.Info}" Fill="Green" IsVisible="{Binding !IsError}"/>
@@ -205,6 +205,9 @@
                                                     WordWrap="True"
                                                     HorizontalScrollBarVisibility="Disabled"
                                                     VerticalScrollBarVisibility="Auto"/>
+                      <Button Grid.Row="2" Classes="flat" HorizontalAlignment="Left" Margin="8,0,8,4" Padding="8,3"
+                              IsVisible="{Binding CanRegenerateCommitSubject}" Click="OnRegenerateCommitSubject"
+                              Content="{DynamicResource Text.CommitRules.RegenerateFromRejection}"/>
                     </Grid>
                   </Border>
                 </Border>

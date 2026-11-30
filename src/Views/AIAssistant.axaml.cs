@@ -167,12 +167,17 @@ namespace SourceGit.Views
                 (DataContext as ViewModels.CommitAssistant)?.Close();
         }
 
-        private void OnUseClicked(object sender, RoutedEventArgs e)
+        private async void OnUseClicked(object sender, RoutedEventArgs e)
         {
             if (sender is Control { DataContext: ViewModels.AIAssistant { Response.Length: > 0 } api })
                 api.Use(api.Response);
-            else if (sender is Control { DataContext: ViewModels.CliAssistant { Response.Length: > 0 } cli })
-                cli.Use(cli.Response);
+            else if (sender is Control { DataContext: ViewModels.CliAssistant { CanUse: true } cli })
+            {
+                if (cli.IsRepair)
+                    await this.CopyTextAsync(cli.Response.Trim());
+                else
+                    cli.Use(cli.Response);
+            }
             else
                 return;
 

@@ -229,7 +229,7 @@ namespace SourceGit.Commands
             return start;
         }
 
-        protected void RaiseException(string error)
+        protected virtual void RaiseException(string error)
         {
             Models.Notification.Send(Context, error, true);
         }

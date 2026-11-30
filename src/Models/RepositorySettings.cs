@@ -52,6 +52,10 @@ namespace SourceGit.Models
 
         public string BranchNameTemplate { get; set; } = "{type}/{slug}";
 
+        public string CommitSubjectFormat { get; set; } = string.Empty;
+        public string CommitSubjectTypes { get; set; } = string.Empty;
+        public string CommitSubjectVehicle { get; set; } = string.Empty;
+
         public PullRequestWorkflow PullRequestWorkflow { get; set; } = new();
 
         public AvaloniaList<CommitTemplate> CommitTemplates
