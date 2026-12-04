@@ -75,11 +75,11 @@ namespace SourceGit.ViewModels
         }
 
         internal static async Task<DiffAnalysisSnapshot> ReadCommitAsync(
-            string repo, Models.Commit commit, CancellationToken cancellation)
+            string repo, Models.Commit commit, CancellationToken cancellation, int limit = MaxDiffChars)
         {
             var parent = commit.FirstParentToCompare;
             var diff = await new Commands.GetAIDiff(repo, $"{parent} {commit.SHA} --")
-                .ReadAsync(MaxDiffChars, cancellation).ConfigureAwait(false);
+                .ReadAsync(limit, cancellation).ConfigureAwait(false);
             return diff.Text.Length == 0 ? null : new(string.Empty, $"Commit {commit.SHA}", string.Empty,
                 $"{parent} → {commit.SHA}", diff.Text, diff.Truncated, HasNonTextChanges(diff.Text));
         }

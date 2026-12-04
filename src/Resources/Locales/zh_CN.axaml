@@ -398,6 +398,7 @@
   <x:String x:Key="Text.AIChat.Busy" xml:space="preserve">请等待当前请求完成，或先停止它。</x:String>
   <x:String x:Key="Text.AIChat.CaptureFailed" xml:space="preserve">无法读取选中的变更。{0}</x:String>
   <x:String x:Key="Text.AIChat.Capturing" xml:space="preserve">正在记录选中的变更…</x:String>
+  <x:String x:Key="Text.AIChat.ContextLimited" xml:space="preserve">本次有 {0} 项变更只发送了部分内容。可以减少附件，或选中具体的变更行再分析。</x:String>
   <x:String x:Key="Text.AIChat.ClosePreview" xml:space="preserve">关闭快照预览</x:String>
   <x:String x:Key="Text.AIChat.DefaultQuestion" xml:space="preserve">请分析这些变更的影响。</x:String>
   <x:String x:Key="Text.AIChat.Draft" xml:space="preserve">问这段变更，或输入接下来要看的问题…</x:String>

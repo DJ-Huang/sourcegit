@@ -13,6 +13,9 @@ namespace SourceGit.ViewModels
 
     public sealed class AIChat : AnalysisTranscript
     {
+        internal const int MaxAttachmentChars = 1024 * 1024;
+        internal const int MaxAttachments = 128;
+
         public AI.ExternalCliProfile[] Profiles { get; private set; } = [];
         public AIChatOption[] ModelOptions { get; private set; } = [];
         public AIChatOption[] EffortOptions { get; private set; } = [];
@@ -260,12 +263,12 @@ namespace SourceGit.ViewModels
 
                 var added = 0;
                 var skipped = false;
-                var budget = DiffAnalysisSnapshot.MaxDiffChars - _current.Pending.Sum(static item => item.Snapshot.Patch.Length);
+                var budget = MaxAttachmentChars - _current.Pending.Sum(static item => item.Snapshot.Patch.Length);
                 foreach (var item in items)
                 {
                     if (_current.Pending.Contains(item))
                         continue;
-                    if (budget < item.Snapshot.Patch.Length || _current.Pending.Count == 128)
+                    if (budget < item.Snapshot.Patch.Length || _current.Pending.Count == MaxAttachments)
                     {
                         skipped = true;
                         continue;
@@ -309,7 +312,7 @@ namespace SourceGit.ViewModels
             var question = text.Length > 0 ? text : defaultQuestion;
             var attachments = Pending;
             var skill = PendingSkill;
-            var prompt = CreatePrompt(question, defaultQuestion, attachments, out var limited);
+            var prompt = CreatePrompt(question, defaultQuestion, attachments, out var partialCount);
             if (skill != null)
                 prompt = $"Use the CLI skill '{skill.Id}' for this request within the current permissions.\n\n{prompt}";
             var outgoing = new DiffAnalysisEntry(new("question", null, question), attachments, skill?.Label);
@@ -320,8 +323,8 @@ namespace SourceGit.ViewModels
             AppendEntry(outgoing);
             try
             {
-                if (limited || attachments.Any(static item => item.Snapshot.Truncated))
-                    AddNotice(App.Text("DiffAnalysis.Truncated"));
+                if (partialCount > 0)
+                    AddNotice(App.Text("AIChat.ContextLimited", partialCount));
                 if (attachments.Any(static item => item.Snapshot.HasNonText))
                     AddNotice(App.Text("DiffAnalysis.NonText"));
 
@@ -372,31 +375,19 @@ namespace SourceGit.ViewModels
                 SaveCurrent();
         }
 
-        private string CreatePrompt(string question, string defaultQuestion, Models.AIChatAttachment[] attachments, out bool limited)
+        private string CreatePrompt(string question, string defaultQuestion, Models.AIChatAttachment[] attachments, out int partialCount)
         {
-            var seen = new HashSet<Models.AIChatAttachment>();
             var patch = new StringBuilder();
-            limited = false;
-            var budget = DiffAnalysisSnapshot.MaxDiffChars;
-            foreach (var item in attachments.Concat(_current.Turns.AsEnumerable().Reverse().SelectMany(static turn => turn.Context)))
-            {
-                if (!seen.Add(item))
-                    continue;
-                var snapshot = item.Snapshot;
-                var remaining = budget - patch.Length;
-                if (remaining <= 0)
-                {
-                    limited = true;
-                    break;
-                }
+            var primary = (attachments.Length > 0 ? attachments :
+                _current.Turns.FindLast(static turn => turn.Context.Length > 0)?.Context ?? []).Distinct().ToArray();
+            partialCount = AnalysisPrompt.AppendSnapshots(patch, primary, DiffAnalysisSnapshot.MaxDiffChars);
 
-                var heading = $"\n--- {item.Description} | {snapshot.Source} | {snapshot.Scope} ---\n";
-                patch.Append(Shorten(heading, remaining));
-                remaining = budget - patch.Length;
-                if (remaining < snapshot.Patch.Length || snapshot.Truncated)
-                    limited = true;
-                patch.Append(Shorten(snapshot.Patch, remaining));
-            }
+            var olderLimit = Math.Max(0, MaxAttachments - primary.Length);
+            var older = _current.Turns.AsEnumerable().Reverse().SelectMany(static turn => turn.Context)
+                .Except(primary).Take(olderLimit + 1).ToArray();
+            var partialOlder = AnalysisPrompt.AppendSnapshots(patch, older.Take(olderLimit).ToArray(),
+                DiffAnalysisSnapshot.MaxDiffChars - patch.Length);
+            var limited = partialCount > 0 || partialOlder > 0 || older.Length > olderLimit;
 
             var recent = new StringBuilder();
             for (var i = _current.Turns.Count - 1; i >= 0 && recent.Length < 12 * 1024; i--)

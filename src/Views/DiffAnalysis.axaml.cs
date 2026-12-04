@@ -87,7 +87,7 @@ namespace SourceGit.Views
         {
             AddAnalysisMenu(menu, CreateMenu(anchor, path, async cancellation =>
             {
-                var snapshot = await ViewModels.DiffAnalysisSnapshot.ReadCommitAsync(path, commit, cancellation);
+                var snapshot = await ViewModels.DiffAnalysisSnapshot.ReadCommitAsync(path, commit, cancellation, ViewModels.AIChat.MaxAttachmentChars);
                 var id = commit.SHA[..Math.Min(10, commit.SHA.Length)];
                 return snapshot == null ? [] : [new($"{id} · {commit.Subject}", Models.AIChatContextSource.Commit, snapshot)];
             }));
@@ -129,13 +129,21 @@ namespace SourceGit.Views
         private static async Task<Models.AIChatAttachment[]> CaptureFilesAsync(string path, Models.DiffOption[] options, CancellationToken cancellation)
         {
             var attachments = new List<Models.AIChatAttachment>();
-            var budget = Math.Max(2, ViewModels.DiffAnalysisSnapshot.MaxDiffChars / options.Length);
-            foreach (var option in options)
+            var remaining = ViewModels.AIChat.MaxAttachmentChars;
+            // Capture one extra file so the composer can report that it reached its attachment limit.
+            var count = Math.Min(options.Length, ViewModels.AIChat.MaxAttachments + 1);
+            const int minimumPerFile = 4 * 1024;
+            for (var i = 0; i < count; i++)
             {
                 cancellation.ThrowIfCancellationRequested();
-                var snapshot = await ViewModels.DiffAnalysisSnapshot.ReadFileAsync(path, option, budget, cancellation).ConfigureAwait(false);
+                var option = options[i];
+                var limit = remaining - (count - i - 1) * minimumPerFile;
+                var snapshot = await ViewModels.DiffAnalysisSnapshot.ReadFileAsync(path, option, limit, cancellation).ConfigureAwait(false);
                 if (snapshot.HasChangesInScope)
+                {
                     attachments.Add(FromFile(option, snapshot));
+                    remaining -= snapshot.Patch.Length;
+                }
             }
             return [.. attachments];
         }
