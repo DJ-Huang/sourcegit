@@ -67,6 +67,7 @@ The CLI provides the subject fields, and SourceGit applies the format and checks
 - Use **AI Chat** at the right end of the repository toolbar. SourceGit opens a side panel, or shows the same chat in a separate window when the repository view is too narrow.
 - Right-click a commit, selected files or lines in a text diff. **AI → Add to AI Chat** attaches the selection to the active draft. **AI → Analysis** prepares the selection and a suggested question for a new conversation. Review or remove attachments before sending.
 - Press **Enter** to send or **Shift+Enter** for a new line. Sending clears the composer and shows the question and attachments in the conversation. Follow-up questions use the frozen attachments. **Stop** cancels the current request. On cancellation or CLI failure, SourceGit restores the draft and its attachments. The external command may impose its own time limit.
+- Large selections use the available prompt space across the attached files. SourceGit removes unchanged diff context first when space is limited and reports how many attachments were sent as excerpts.
 - Answers support Markdown and code blocks. Select text across paragraphs or blocks to copy it. If the CLI emits reasoning or tool events, expand them in the conversation.
 - **History** reopens saved conversations and drafts for this worktree, including after restarting SourceGit. The application configuration directory stores chat messages, drafts and attached Git snapshots. Tool activity and reasoning are available in the current app session.
 
